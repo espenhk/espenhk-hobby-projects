@@ -8,6 +8,9 @@ const ZONE = { 'Round of 16': 'Åttedelsfinale', 'Play-off': 'Playoff', 'Out': '
 const RES = { Win: 'Seier', Draw: 'Uavgjort', Loss: 'Tap' };
 const FIX = { 'Brann vs Braga': 'Brann–Braga', 'Gent vs Brann': 'Gent–Brann' };
 const NAMES = { Copenhagen: 'København', 'Red Star Belgrade': 'Røde Stjerne', 'Heart of Midlothian': 'Hearts' };
+const ORDER = { W: 0, D: 1, L: 2 };
+const pois = (l, k) => Math.exp(-l) * l ** k / d3.range(1, k + 1).reduce((p, i) => p * i, 1);
+function hdb(l1, l2) { let h = 0, u = 0, b = 0; for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { const q = pois(l1, i) * pois(l2, j); if (i > j) h += q; else if (i === j) u += q; else b += q; } return [h, u, b]; }
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 let D;
@@ -15,8 +18,10 @@ let D;
 function fillValues() {
   const sum = Object.fromEntries(D.summary.map((r) => [r.metric, r]));
   const cut = Object.fromEntries(D.cutline_summary.map((r) => [r.cut, r]));
+  const fit = D.fit || {};
   document.querySelectorAll('[data-v]').forEach((el) => {
     const [kind, key, field] = el.dataset.v.split('.');
+    if (kind === 'fit') { const v = fit[key]; if (v == null) return; el.textContent = key === 'matches' ? int(v) : nb.format(key.startsWith('k_') ? '.3f' : key === 'gap10' ? '.2f' : '.2f')(v); return; }
     const r = kind === 'summary' ? sum[key] : cut[key];
     const v = r ? r[field] : null;
     if (v == null) return;
@@ -77,9 +82,12 @@ function fillTable(id, rows, cols, cls) {
 }
 
 function fillTables() {
-  fillTable('combos', D.combos, [['vs_braga', (v) => RES[v]], ['at_gent', (v) => RES[v]], ['final_pts', null, 1], ['share', pct1, 1], ['top8_rate', pct, 1], ['top24_rate', pct, 1]]);
+  const combos = [...D.combos].sort((x, y) => ORDER[x.combo[0]] - ORDER[y.combo[0]] || ORDER[x.combo[1]] - ORDER[y.combo[1]]);
+  fillTable('combos', combos, [['vs_braga', (v) => RES[v]], ['at_gent', (v) => RES[v]], ['final_pts', null, 1], ['share', pct1, 1], ['top8_rate', pct, 1], ['top24_rate', pct, 1]]);
   const dato = (v) => d3.utcFormat('%-d. %b %Y')(new Date(v)).replace('Dec', 'des.');
-  fillTable('model', D.model, [['fixture', (v) => FIX[v] || v], ['date', dato], ['home_rating', (v) => nb.format('.1f')(v), 1], ['away_rating', (v) => nb.format('.1f')(v), 1], ['home_xg', (v) => nb.format('.2f')(v), 1], ['away_xg', (v) => nb.format('.2f')(v), 1]]);
+  const f1 = (v) => nb.format('.1f')(v), f2 = (v) => nb.format('.2f')(v), p0 = (v) => nb.format('.0f')(v * 100) + ' %';
+  const model = D.model.map((m) => { const [h, u, b] = hdb(m.home_xg, m.away_xg); return { ...m, rat: `${f1(m.home_rating)}–${f1(m.away_rating)}`, xg: `${f2(m.home_xg)}–${f2(m.away_xg)}`, h, u, b }; });
+  fillTable('model', model, [['fixture', (v) => FIX[v] || v], ['date', dato], ['rat', null, 1], ['xg', null, 1], ['h', p0, 1], ['u', p0, 1], ['b', p0, 1]]);
   fillTable('teams', D.teams, [['name', (v) => NAMES[v] || v], ['rating', (v) => nb.format('.1f')(v), 1], ['pts', null, 1], ['gd', sgn, 1], ['top8_rate', pct, 1], ['top24_rate', pct, 1]], (d) => (d.code === 'SKB' ? 'me' : ''));
 }
 

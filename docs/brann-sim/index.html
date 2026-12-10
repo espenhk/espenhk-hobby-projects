@@ -9,10 +9,16 @@
 <script src="app.js" defer></script>
 </head>
 <body>
+<header class="band">
+  <div class="band-in">
+    <p class="kicker"><a href="../">espenhk hobby projects</a></p>
+    <p class="eyebrow">Conference League 2026/27 · Ligaspill</p>
+    <h1>Kommer Brann seg videre?</h1>
+    <p class="lede">100 000 simuleringer av de to siste serierundene</p>
+  </div>
+</header>
 <main>
   <header>
-    <p class="kicker"><a href="../">espenhk hobby projects</a></p>
-    <h1>Brann i Conference League: 100 000 simuleringer</h1>
     <p class="sub">Brann havner blant de 24 beste i <b data-v="summary.top24.share">–</b> av de simulerte sesongene, og blant de 8 beste i <b data-v="summary.top8.share">–</b>. Brann er nummer 13 med 7 poeng og har to kamper igjen: Braga hjemme (10. des.) og Gent borte (17. des.).</p>
     <p class="note">Tabellen er per 9. desember 2026, etter fire av seks serierunder. Resultater fra 10. desember og senere er ikke med.</p>
   </header>
@@ -74,22 +80,24 @@
   <section>
     <h2>Hvordan resultatene er vektet</h2>
     <div class="card">
-      <p class="first">Hver gjenstående kamp simuleres ved at antall mål for hvert lag trekkes fra en Poisson-fordeling. Forventet antall mål settes ut fra lagenes rating i <b>Opta Power Rankings</b> (en skala fra 0 til 100 der verdens beste klubb har 100):</p>
+      <p class="first">Hver gjenstående kamp simuleres ved at antall mål for hvert lag trekkes fra en Poisson-fordeling. Forventet antall mål settes ut fra lagenes rating i <b>Opta Power Rankings</b> (en skala fra 0 til 100 der verdens beste klubb har 100).</p>
+      <p>Opta forteller ikke hvordan en ratingforskjell gjøres om til mål. De skriver bare at forskjellen i rating «serves as a predictor for the outcome of a match». Derfor er vektene <b>tilpasset</b> på alle <span data-v="fit.matches">–</span> kamper som er spilt i ligaspillet i Champions League, Europa League og Conference League denne sesongen, mot de samme Opta-ratingene (Poisson-regresjon):</p>
       <ul>
-        <li>Utgangspunkt: 1,30 mål per lag per kamp.</li>
-        <li>Ratingforskjell: hvert ratingpoeng i forskjell ganger det sterkeste lagets forventede mål med omtrent 1,023 og deler det svakeste lagets med det samme. En forskjell på 10 poeng gir dermed omtrent 1,25× hver vei, eller omtrent 1,6× mellom lagene.</li>
-        <li>Hjemmefordel: hjemmelagets forventede mål ganges med omtrent 1,06, og bortelagets med omtrent 0,94.</li>
+        <li>Utgangspunkt: <span data-v="fit.base">–</span> mål per lag per kamp på bortebane mot et like godt lag.</li>
+        <li>Ratingforskjell: hvert ratingpoeng i forskjell ganger forventede mål med <span data-v="fit.k_factor">–</span> (95 % KI <span data-v="fit.k_lo">–</span>–<span data-v="fit.k_hi">–</span>). En forskjell på 10 poeng gir <span data-v="fit.gap10">–</span>× så mange forventede mål for det beste laget, og tilsvarende færre for det svakeste.</li>
+        <li>Hjemmefordel: hjemmelaget scorer <span data-v="fit.home_factor">–</span>× så mange mål (95 % KI <span data-v="fit.home_lo">–</span>–<span data-v="fit.home_hi">–</span>). Det tilsvarer omtrent 0,3 mål per kamp.</li>
         <li>Lag med like mange poeng skilles på målforskjell, scorede mål, scorede bortemål, seire og borteseire, og til slutt tilfeldig. Det ligger nær UEFAs rekkefølge, men er ikke hele listen.</li>
         <li>Runde 1–4 er faktiske resultater. Bare de 36 kampene som gjenstår, simuleres.</li>
       </ul>
       <p class="muted">Branns to gjenstående kamper i modellen:</p>
       <div class="tblwrap">
         <table>
-          <thead><tr><th>Kamp</th><th>Dato</th><th class="n">Rating hjemme</th><th class="n">Rating borte</th><th class="n">xG hjemme</th><th class="n">xG borte</th></tr></thead>
+          <thead><tr><th>Kamp</th><th>Dato</th><th class="n">Rating H–B</th><th class="n">xG H–B</th><th class="n">H</th><th class="n">U</th><th class="n">B</th></tr></thead>
           <tbody id="model"></tbody>
         </table>
       </div>
-      <p class="muted">Utgangspunktet, ratingvekten og hjemmefordelen er valgt som rimelige verdier, ikke tilpasset historiske resultater. Med større vekt på rating ville Braga og Gent, som har høyere rating, vunnet oftere, og Branns sjanser blitt litt lavere.</p>
+      <p class="muted">Kontroll: modellen gir Braga omtrent 50 % sjanse for å vinne i Bergen. Bettingmarkedet hadde Braga-seier til odds 1,80 (<a href="https://www.telecomasia.net/sports-betting/tips/football/uefa-conference-league/brann-vs-braga-match-prediction-10-december-2026/">1xBet via Telecomasia</a>), som gir omtrent 53 % før bookmakerens margin, altså nesten det samme.</p>
+      <p class="muted">Forbehold: Opta-ratingene er dagens, og de er delvis påvirket av de samme kampene vektene er tilpasset på. Det kan få rating til å se litt viktigere ut enn den er.</p>
     </div>
   </section>
 
@@ -104,7 +112,7 @@
   </details>
 
   <footer>
-    Kilder: kampprogram og resultater fra <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League_league_phase">Wikipedia</a> (oppdatert 26. nov. 2026), rating fra <a href="https://theanalyst.com/">Opta Power Rankings</a> (hentet 9. des. 2026). Simulert 9. desember 2026. Data: <a href="data.json">data.json</a>.
+    Uoffisiell fanside, ikke tilknyttet SK Brann. Kilder: kampprogram og resultater fra <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League_league_phase">Wikipedia</a> (oppdatert 26. nov. 2026), rating fra <a href="https://theanalyst.com/articles/power-rankings-your-club-ranked">Opta Power Rankings</a> (hentet 9. des. 2026). Simulert 10. desember 2026. Data: <a href="data.json">data.json</a>.
   </footer>
 </main>
 </body>
