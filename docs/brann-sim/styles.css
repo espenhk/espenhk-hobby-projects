@@ -1,15 +1,16 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff; --panel: #fafafa; --fg: #1a1a1a; --muted: #666; --border: #e0e0e0;
-  --accent: #2471a3; --c1: #2471a3; --c2: #8fbfdf; --bad: #c0392b; --grid: #ececec;
+  --brann: #d5001c; --brann-dark: #a30015;
+  --accent: #c4001a; --c1: #d5001c; --c2: #f2a3ad; --bad: #4a4a4a; --grid: #ececec;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #14181c; --panel: #1a1f24; --fg: #eaeaea; --muted: #9aa0a6; --border: #2a2f34;
-          --accent: #6fb3e0; --c1: #6fb3e0; --c2: #3c6e91; --bad: #e0675a; --grid: #252a2f; }
+          --accent: #ff6b7d; --c1: #ff3b52; --c2: #7a2a35; --bad: #9aa0a6; --grid: #252a2f; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.45; }
-main { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: flex; flex-direction: column; gap: 2rem; }
+main { max-width: 960px; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: flex; flex-direction: column; gap: 2rem; }
 a { color: var(--accent); }
 .kicker { margin: 0 0 .25rem; font-size: .85rem; }
 h1 { font-size: 1.6rem; margin: 0; }
@@ -43,3 +44,19 @@ ul { margin: .25rem 0; padding-left: 1.2em; }
 p.first { margin-top: 0; }
 details summary { cursor: pointer; font-weight: 600; }
 footer { color: var(--muted); font-size: .8rem; }
+
+.band { background: var(--brann); color: #fff; position: relative; overflow: hidden;
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0) 0 46px, rgba(255,255,255,.06) 46px 92px); }
+.band::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: #fff; box-shadow: 0 -3px 0 var(--brann-dark); }
+.band-in { max-width: 960px; margin: 0 auto; padding: 1rem 1rem 1.6rem; }
+.band a { color: #fff; opacity: .85; }
+.band .eyebrow { margin: .9rem 0 .2rem; text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; font-weight: 600; opacity: .9; }
+.band h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; line-height: 1.05; }
+.band .lede { margin: .35rem 0 0; font-size: 1.05rem; opacity: .95; }
+h2 { border-left: 4px solid var(--brann); padding-left: .55rem; }
+.card { border-top: 3px solid var(--brann); }
+.big { color: var(--fg); font-weight: 700; }
+.sub b { color: var(--accent); }
+.note { border-left-color: var(--brann); }
+summary::marker { color: var(--brann); }
+tr.me td { color: var(--accent); }
