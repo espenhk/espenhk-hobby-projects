@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brann i Conference League – 100 000 simuleringer</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker"><a href="../">espenhk hobby projects</a></p>
+    <h1>Brann i Conference League: 100 000 simuleringer</h1>
+    <p class="sub">Brann havner blant de 24 beste i <b data-v="summary.top24.share">–</b> av de simulerte sesongene, og blant de 8 beste i <b data-v="summary.top8.share">–</b>. Brann er nummer 13 med 7 poeng og har to kamper igjen: Braga hjemme (10. des.) og Gent borte (17. des.).</p>
+    <p class="note">Tabellen er per 9. desember 2026, etter fire av seks serierunder. Resultater fra 10. desember og senere er ikke med.</p>
+  </header>
+
+  <section>
+    <h2>Hvordan sesongen ender for Brann</h2>
+    <p class="muted">Andel av 100 000 simuleringer av runde 5 og 6</p>
+    <div class="grid">
+      <div class="card"><p class="lbl">Topp 8 · rett til åttedelsfinale</p><p class="big" data-v="summary.top8.share">–</p><p class="muted"><span data-v="summary.top8.sims">–</span> simuleringer</p></div>
+      <div class="card"><p class="lbl">9.–24. plass · playoff</p><p class="big" data-v="summary.playoff.share">–</p><p class="muted"><span data-v="summary.playoff.sims">–</span> simuleringer</p></div>
+      <div class="card"><p class="lbl">Topp 24 totalt · videre</p><p class="big" data-v="summary.top24.share">–</p><p class="muted"><span data-v="summary.top24.sims">–</span> simuleringer</p></div>
+      <div class="card"><p class="lbl">25. plass eller lavere · ute</p><p class="big" data-v="summary.out.share">–</p><p class="muted"><span data-v="summary.out.sims">–</span> simuleringer</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hva som skulle til for 8. og 24. plass</h2>
+    <p class="muted">Poeng og målforskjell for laget på 8. og 24. plass når hver simulering var ferdig. For å havne foran det laget trenger man flere poeng, eller like mange poeng og bedre målforskjell.</p>
+    <div class="grid2">
+      <div class="card">
+        <p class="lbl">8. plass (siste plass rett til åttedelsfinale)</p>
+        <div class="pair">
+          <div><p class="big" data-v="cut.8.avg_pts">–</p><p class="muted">snitt poeng (median <span data-v="cut.8.median_pts">–</span>)</p></div>
+          <div><p class="big" data-v="cut.8.avg_gd">–</p><p class="muted">snitt målforskjell (median <span data-v="cut.8.median_gd">–</span>)</p></div>
+        </div>
+        <div class="chart" id="cut8" role="img" aria-label="Fordeling av poeng for laget på 8. plass"></div>
+      </div>
+      <div class="card">
+        <p class="lbl">24. plass (siste playoff-plass)</p>
+        <div class="pair">
+          <div><p class="big" data-v="cut.24.avg_pts">–</p><p class="muted">snitt poeng (median <span data-v="cut.24.median_pts">–</span>)</p></div>
+          <div><p class="big" data-v="cut.24.avg_gd">–</p><p class="muted">snitt målforskjell (median <span data-v="cut.24.median_gd">–</span>)</p></div>
+        </div>
+        <div class="chart" id="cut24" role="img" aria-label="Fordeling av poeng for laget på 24. plass"></div>
+      </div>
+    </div>
+    <p class="muted">Brann har nå 7 poeng og +1 i målforskjell. Sluttsummen kan bli 7, 8, 9, 10, 11 eller 13 poeng.</p>
+  </section>
+
+  <section>
+    <h2>Branns endelige tabellplassering</h2>
+    <div class="card">
+      <div class="chart" id="poschart" role="img" aria-label="Fordeling av Branns sluttplassering i 100 000 simuleringer"></div>
+      <div class="legend"><span><i class="sw z1"></i>Åttedelsfinale (1–8)</span><span><i class="sw z2"></i>Playoff (9–24)</span><span><i class="sw z3"></i>Ute (25–36)</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hva Branns egne resultater betyr</h2>
+    <p class="muted">Hver kombinasjon av resultater i Branns to kamper: hvor ofte den skjedde, og hvor ofte Brann da gikk videre</p>
+    <div class="card tblwrap">
+      <table>
+        <thead><tr><th>Mot Braga (H)</th><th>Mot Gent (B)</th><th class="n">Sluttpoeng</th><th class="n">Andel</th><th class="n">Topp 8</th><th class="n">Topp 24</th></tr></thead>
+        <tbody id="combos"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Hvordan resultatene er vektet</h2>
+    <div class="card">
+      <p class="first">Hver gjenstående kamp simuleres ved at antall mål for hvert lag trekkes fra en Poisson-fordeling. Forventet antall mål settes ut fra lagenes rating i <b>Opta Power Rankings</b> (en skala fra 0 til 100 der verdens beste klubb har 100):</p>
+      <ul>
+        <li>Utgangspunkt: 1,30 mål per lag per kamp.</li>
+        <li>Ratingforskjell: hvert ratingpoeng i forskjell ganger det sterkeste lagets forventede mål med omtrent 1,023 og deler det svakeste lagets med det samme. En forskjell på 10 poeng gir dermed omtrent 1,25× hver vei, eller omtrent 1,6× mellom lagene.</li>
+        <li>Hjemmefordel: hjemmelagets forventede mål ganges med omtrent 1,06, og bortelagets med omtrent 0,94.</li>
+        <li>Lag med like mange poeng skilles på målforskjell, scorede mål, scorede bortemål, seire og borteseire, og til slutt tilfeldig. Det ligger nær UEFAs rekkefølge, men er ikke hele listen.</li>
+        <li>Runde 1–4 er faktiske resultater. Bare de 36 kampene som gjenstår, simuleres.</li>
+      </ul>
+      <p class="muted">Branns to gjenstående kamper i modellen:</p>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>Kamp</th><th>Dato</th><th class="n">Rating hjemme</th><th class="n">Rating borte</th><th class="n">xG hjemme</th><th class="n">xG borte</th></tr></thead>
+          <tbody id="model"></tbody>
+        </table>
+      </div>
+      <p class="muted">Utgangspunktet, ratingvekten og hjemmefordelen er valgt som rimelige verdier, ikke tilpasset historiske resultater. Med større vekt på rating ville Braga og Gent, som har høyere rating, vunnet oftere, og Branns sjanser blitt litt lavere.</p>
+    </div>
+  </section>
+
+  <details>
+    <summary>Alle 36 lag: sjanse for topp 8 og topp 24</summary>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>Lag</th><th class="n">Opta-rating</th><th class="n">Poeng nå</th><th class="n">Målforskjell nå</th><th class="n">Topp 8</th><th class="n">Topp 24</th></tr></thead>
+        <tbody id="teams"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <footer>
+    Kilder: kampprogram og resultater fra <a href="https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Conference_League_league_phase">Wikipedia</a> (oppdatert 26. nov. 2026), rating fra <a href="https://theanalyst.com/">Opta Power Rankings</a> (hentet 9. des. 2026). Simulert 9. desember 2026. Data: <a href="data.json">data.json</a>.
+  </footer>
+</main>
+</body>
+</html>
