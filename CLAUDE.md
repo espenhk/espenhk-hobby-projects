@@ -92,8 +92,9 @@ within about a minute of a merge to `main`.
 
 Full convention, including the "vanilla JS, no build step, CDN dependencies"
 rule for hand-written frontends, is in `docs/README.md` — read it before
-adding a new project's POC. `docs/discus-analysis/` is the reference
-example of a hand-written POC.
+adding a new project's POC. `docs/discus-analysis/` is the exception: its
+single `index.html` is built from `discus-analysis/DiscusAngleOfAttack.jsx`
+(`cd discus-analysis && npm ci && npm run build`); never edit it by hand.
 
 One-time GitHub setup (enabling Pages itself) is documented in
 `GITHUB_PAGES_SETUP.md` at the repo root, written to be done from a phone.
