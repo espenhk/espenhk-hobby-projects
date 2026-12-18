@@ -36,11 +36,14 @@ Notes
 - `camelot` requires `ghostscript` and optional OpenCV; installing `camelot-py[cv]` may need extra system packages.
 - If you only need the fallback, `pdfplumber` is lighter-weight.
 
+Tests
+-----
+`skate/tests/test_parse_pdf.py` parses the committed fixture `skate/tests/fixtures/results_1500m.pdf` (needs `pdfplumber`, in the `skate` Poetry group).
+
 Example output location
 -----------------------
 `data/competitions/<pdf_basename>.json`
 
 If you want, I can:
 - Add more heuristics for different table formats
-- Add an automated test for an example PDF (if you provide one)
 - Make the script stricter about field validation
