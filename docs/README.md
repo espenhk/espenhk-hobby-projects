@@ -31,7 +31,10 @@ project can already render itself to a single self-contained HTML file
 (inline CSS/JS, no external assets), just publish that file as
 `docs/<project>/index.html`, written by a small script that runs the
 project's normal report generator and copies the result into place.
-Cheapest option — no new frontend code at all.
+Cheapest option — no new frontend code at all. A project whose source
+needs compiling (e.g. JSX) can do this with a small build script in its own
+folder that emits the single HTML file; `discus-analysis/` does this
+(`cd discus-analysis && npm install && npm run build`).
 
 **B. Hand-written vanilla JS/HTML/CSS.** For a project with nothing to
 render ahead of time (interactive, needs live input), ask Claude to build
