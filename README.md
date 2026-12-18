@@ -31,27 +31,6 @@ python skate/race_predictor.py
 
 ---
 
-### `conversational-analytics` — Conversational Analytics Prototype
-
-A local, dependency-light prototype of a conversational-analytics architecture
-(the Microsoft Fabric data-agent pattern, built natively): a natural-language
-question about a fictional coffee-shop chain's sales is grounded in a
-file-defined semantic model, compiled to DuckDB SQL, executed against local
-Parquet, and rendered as a self-contained interactive HTML dashboard. Claude
-only ever produces *structure* (a logical query, chart encodings) — DuckDB is
-the sole source of truth for numbers.
-
-**State:** Functional. `validate` and `refresh` run fully offline; `ask` and
-`serve` need `ANTHROPIC_API_KEY`. See
-[`conversational-analytics/README.md`](conversational-analytics/README.md)
-for the full architecture writeup.
-
-```bash
-poetry run python conversational-analytics/cli.py validate
-```
-
----
-
 ### Football League Season Scheduler (moved)
 
 Now in its own repo: [espenhk/season-scheduler](https://github.com/espenhk/season-scheduler).
@@ -62,7 +41,6 @@ Now in its own repo: [espenhk/season-scheduler](https://github.com/espenhk/seaso
 
 ```bash
 python -m pytest skate/tests/ -v
-poetry run python -m pytest conversational-analytics/tests/
 ```
 
 ## Environment Setup
