@@ -20,7 +20,7 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]  # pycodestyle, pyflakes, isort, pyupgrade, bugbear
 ignore = [
-    "E501",  # line-too-long: repo has no formatter yet; not worth a wholesale reformat
+    "E501",  # line-too-long: ruff format wraps code but not long strings/comments
     "B017",  # assert-raises-exception: existing tests assert bare Exception on purpose
 ]
 

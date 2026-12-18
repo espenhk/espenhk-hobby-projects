@@ -109,7 +109,9 @@ One-time GitHub setup (enabling Pages itself) is documented in
 
 ## Dependencies
 
-Managed by Poetry. Run `poetry install` to create `.venv/` and install all dependencies.
+Managed by Poetry. Run `poetry install` to create `.venv/` and install all dependencies. Project metadata is PEP 621 (`[project]`, needs Poetry 2.0+; CI pins 2.4.3); dependency groups stay under `[tool.poetry.group.*]`.
+
+CI checks `ruff check` and `ruff format --check`; run `ruff format .` before pushing. Actions are pinned to commit SHAs (version in a trailing comment); Dependabot keeps them and pip dependencies current.
 
 ---
 
