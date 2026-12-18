@@ -7,7 +7,7 @@ description: "Reviews code against project style standards."
 ## Purpose
 
 This agent enforces project style and maintainability standards by reviewing code against:
-- docs/codestyle/*.md
+- The repository's `CLAUDE.md`
 - Existing local conventions in nearby files
 - General readability best practices
 

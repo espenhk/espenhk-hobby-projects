@@ -13,6 +13,7 @@ espenhk-hobby-projects/
 ├── .venv/                       # Shared virtual environment (created by Poetry)
 ├── docs/                        # GitHub Pages root — mobile-viewable POC frontends, one folder per project
 ├── skate/                       # Ice skating race predictor
+├── discus-analysis/             # Discus aerodynamics model (React source); build.mjs emits docs/discus-analysis/index.html
 ├── pyproject.toml               # Shared dependencies for all projects
 ├── poetry.lock                  # Locked dependency versions
 ├── GITHUB_PAGES_SETUP.md        # One-time GitHub Pages setup (do from a phone)
