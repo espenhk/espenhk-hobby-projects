@@ -4,6 +4,7 @@ Parse PDF race data into competition JSON format.
 Converts lap-by-lap skating data from PDF documents into the JSON format
 used by the competition tracking system.
 """
+
 import datetime
 import json
 import os
@@ -13,6 +14,7 @@ from typing import Any
 # Optional: Camelot for lattice-based table extraction
 try:
     import camelot
+
     HAS_CAMELOT = True
 except Exception:
     HAS_CAMELOT = False
@@ -20,9 +22,11 @@ except Exception:
 # Fallback: pdfplumber
 try:
     import pdfplumber
+
     HAS_PDFPLUMBER = True
 except Exception:
     HAS_PDFPLUMBER = False
+
 
 def parse_time_to_seconds(s: str) -> float | None:
     """
@@ -51,6 +55,7 @@ def parse_time_to_seconds(s: str) -> float | None:
     except ValueError:
         return None
 
+
 def parse_date_from_header(text: str) -> str | None:
     """
     Extract date like "THU 19 FEB 2026" from PDF header text and return ISO datetime string.
@@ -59,17 +64,35 @@ def parse_date_from_header(text: str) -> str | None:
     if not text:
         return None
     # Match e.g. "THU 19 FEB 2026"
-    m = re.search(r"\b(?:MON|TUE|WED|THU|FRI|SAT|SUN)\s+(\d{1,2})\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+(20\d{2})\b", text, re.IGNORECASE)
+    m = re.search(
+        r"\b(?:MON|TUE|WED|THU|FRI|SAT|SUN)\s+(\d{1,2})\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+(20\d{2})\b",
+        text,
+        re.IGNORECASE,
+    )
     if m:
         day = int(m.group(1))
         mon_str = m.group(2).upper()
         year = int(m.group(3))
-        mon_map = {"JAN":1,"FEB":2,"MAR":3,"APR":4,"MAY":5,"JUN":6,"JUL":7,"AUG":8,"SEP":9,"OCT":10,"NOV":11,"DEC":12}
+        mon_map = {
+            "JAN": 1,
+            "FEB": 2,
+            "MAR": 3,
+            "APR": 4,
+            "MAY": 5,
+            "JUN": 6,
+            "JUL": 7,
+            "AUG": 8,
+            "SEP": 9,
+            "OCT": 10,
+            "NOV": 11,
+            "DEC": 12,
+        }
         month = mon_map.get(mon_str, None)
         if month:
             dt = datetime.datetime(year, month, day, 0, 0, 0)
             return dt.isoformat()
     return None
+
 
 def clean_header_names(cols: list[str]) -> list[str]:
     """
@@ -82,6 +105,7 @@ def clean_header_names(cols: list[str]) -> list[str]:
         norm.append(c)
     return norm
 
+
 def is_lap_col(colname: str) -> bool:
     """
     Identify lap-time columns by name heuristics.
@@ -92,11 +116,13 @@ def is_lap_col(colname: str) -> bool:
     cn = colname.lower()
     return ("lap time" in cn) or ("laptime" in cn) or (("split" in cn) and ("lap" in cn))
 
+
 def is_split_col(colname: str) -> bool:
     if not colname:
         return False
     cn = colname.lower()
     return "split" in cn and "time" in cn
+
 
 def find_name_col(cols: list[str]) -> int | None:
     for i, c in enumerate(cols):
@@ -105,6 +131,7 @@ def find_name_col(cols: list[str]) -> int | None:
             return i
     return None
 
+
 def find_noc_col(cols: list[str]) -> int | None:
     for i, c in enumerate(cols):
         lc = c.lower()
@@ -112,12 +139,14 @@ def find_noc_col(cols: list[str]) -> int | None:
             return i
     return None
 
+
 def find_lane_col(cols: list[str]) -> int | None:
     for i, c in enumerate(cols):
         lc = c.lower()
         if "lane" in lc:
             return i
     return None
+
 
 def find_final_time_col(cols: list[str]) -> int | None:
     """
@@ -129,12 +158,14 @@ def find_final_time_col(cols: list[str]) -> int | None:
             return i
     return None
 
+
 def find_rank_col(cols: list[str]) -> int | None:
     for i, c in enumerate(cols):
         lc = c.lower()
         if "rank" in lc or lc == "position" or lc == "pos":
             return i
     return None
+
 
 def camelot_extract(pdf_path: str) -> list[dict[str, Any]]:
     tables = camelot.read_pdf(pdf_path, flavor="lattice", pages="all")
@@ -178,7 +209,7 @@ def camelot_extract(pdf_path: str) -> list[dict[str, Any]]:
                 "final_time_str": row[time_idx].strip() if time_idx is not None else None,
                 "rank_str": row[rank_idx].strip() if rank_idx is not None else None,
                 "lap_values": [],
-                "split_values": []
+                "split_values": [],
             }
 
             # Extract lap times
@@ -207,6 +238,7 @@ def camelot_extract(pdf_path: str) -> list[dict[str, Any]]:
 
             rows.append(item)
     return rows
+
 
 def pdfplumber_extract(pdf_path: str) -> dict[str, Any]:
     rows = []
@@ -248,12 +280,20 @@ def pdfplumber_extract(pdf_path: str) -> dict[str, Any]:
                         continue
                     item = {
                         "name": name_val,
-                        "noc": (row[noc_idx] or "").strip() if (noc_idx is not None and noc_idx < len(row)) else None,
-                        "lane": (row[lane_idx] or "").strip() if (lane_idx is not None and lane_idx < len(row)) else None,
-                        "final_time_str": (row[time_idx] or "").strip() if (time_idx is not None and time_idx < len(row)) else None,
-                        "rank_str": (row[rank_idx] or "").strip() if (rank_idx is not None and rank_idx < len(row)) else None,
+                        "noc": (row[noc_idx] or "").strip()
+                        if (noc_idx is not None and noc_idx < len(row))
+                        else None,
+                        "lane": (row[lane_idx] or "").strip()
+                        if (lane_idx is not None and lane_idx < len(row))
+                        else None,
+                        "final_time_str": (row[time_idx] or "").strip()
+                        if (time_idx is not None and time_idx < len(row))
+                        else None,
+                        "rank_str": (row[rank_idx] or "").strip()
+                        if (rank_idx is not None and rank_idx < len(row))
+                        else None,
                         "lap_values": [],
-                        "split_values": []
+                        "split_values": [],
                     }
                     # Lap values
                     for li in lap_col_indices:
@@ -281,7 +321,10 @@ def pdfplumber_extract(pdf_path: str) -> dict[str, Any]:
                     rows.append(item)
     return {"rows": rows, "header_text": header_text}
 
-def build_results(rows: list[dict[str, Any]], event_name: str, date_iso: str | None) -> dict[str, Any]:
+
+def build_results(
+    rows: list[dict[str, Any]], event_name: str, date_iso: str | None
+) -> dict[str, Any]:
     """
     Convert extracted rows to the requested JSON structure.
     - skater_name from item["name"]
@@ -317,7 +360,7 @@ def build_results(rows: list[dict[str, Any]], event_name: str, date_iso: str | N
                 if len(splits) >= 1:
                     lap_times.append(splits[0])
                 for i in range(1, min(4, len(splits))):
-                    lap_times.append(max(0.0, splits[i] - splits[i-1]))
+                    lap_times.append(max(0.0, splits[i] - splits[i - 1]))
                 # Pad if fewer than 4
                 while len(lap_times) < 4 and finish_time is not None:
                     # Use average of remaining time
@@ -328,18 +371,22 @@ def build_results(rows: list[dict[str, Any]], event_name: str, date_iso: str | N
         else:
             lap_times = []
 
-        results.append({
-            "skater_name": item.get("name"),
-            "finish_time": finish_time,
-            "lap_times": lap_times,
-            "race_distance": "1500m",
-            "date": date_iso,
-            "position": rank
-        })
+        results.append(
+            {
+                "skater_name": item.get("name"),
+                "finish_time": finish_time,
+                "lap_times": lap_times,
+                "race_distance": "1500m",
+                "date": date_iso,
+                "position": rank,
+            }
+        )
 
     # If positions are missing, compute them by sorting by finish_time (ascending), ignoring None and DQs
     if any(r["position"] is None for r in results):
-        valid = [(i, r["finish_time"]) for i, r in enumerate(results) if r["finish_time"] is not None]
+        valid = [
+            (i, r["finish_time"]) for i, r in enumerate(results) if r["finish_time"] is not None
+        ]
         # Sort by finish_time
         valid_sorted = sorted(valid, key=lambda x: x[1])
         # Assign positions starting at 1
@@ -347,6 +394,7 @@ def build_results(rows: list[dict[str, Any]], event_name: str, date_iso: str | N
             results[idx]["position"] = pos
 
     return {"name": event_name, "results": results}
+
 
 def main(pdf_path: str, out_path: str):
     if not os.path.exists(pdf_path):
@@ -365,7 +413,9 @@ def main(pdf_path: str, out_path: str):
         extracted_rows = pl["rows"]
         header_text = pl["header_text"]
     elif not HAS_PDFPLUMBER and not extracted_rows:
-        raise RuntimeError("No table extraction library available. Install camelot-py or pdfplumber.")
+        raise RuntimeError(
+            "No table extraction library available. Install camelot-py or pdfplumber."
+        )
 
     # Event name and date
     # Event name fallback
@@ -381,6 +431,7 @@ def main(pdf_path: str, out_path: str):
 
     print(f"Wrote {out_path} with {len(result_json['results'])} results.")
 
+
 if __name__ == "__main__":
     import argparse
 
@@ -393,8 +444,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Parse a lap-by-lap PDF into competition JSON.\nIf no PDF is given, the first PDF in data/downloads will be used."
     )
-    parser.add_argument("pdf", nargs="?", help="Path to PDF file or filename located in data/downloads")
-    parser.add_argument("-o", "--out", help="Output JSON path (default: data/competitions/<pdfname>.json)")
+    parser.add_argument(
+        "pdf", nargs="?", help="Path to PDF file or filename located in data/downloads"
+    )
+    parser.add_argument(
+        "-o", "--out", help="Output JSON path (default: data/competitions/<pdfname>.json)"
+    )
     args = parser.parse_args()
 
     # Determine pdf_path
@@ -407,9 +462,11 @@ if __name__ == "__main__":
         # choose first PDF in downloads dir
         if not os.path.isdir(DEFAULT_DOWNLOADS):
             raise FileNotFoundError(f"Downloads directory not found: {DEFAULT_DOWNLOADS}")
-        pdfs = [p for p in os.listdir(DEFAULT_DOWNLOADS) if p.lower().endswith('.pdf')]
+        pdfs = [p for p in os.listdir(DEFAULT_DOWNLOADS) if p.lower().endswith(".pdf")]
         if not pdfs:
-            raise FileNotFoundError(f"No PDF files found in {DEFAULT_DOWNLOADS}. Provide a PDF path as an argument.")
+            raise FileNotFoundError(
+                f"No PDF files found in {DEFAULT_DOWNLOADS}. Provide a PDF path as an argument."
+            )
         pdf_path = os.path.join(DEFAULT_DOWNLOADS, pdfs[0])
 
     # Determine out_path

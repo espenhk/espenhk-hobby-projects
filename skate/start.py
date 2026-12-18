@@ -65,15 +65,16 @@ def print_usage():
 
 if __name__ == "__main__":
     print_usage()
-    
-    if len(sys.argv) > 1 and sys.argv[1] in ['--help', '-h', 'help']:
+
+    if len(sys.argv) > 1 and sys.argv[1] in ["--help", "-h", "help"]:
         sys.exit(0)
-    
+
     # Ask if user wants to start now
     try:
         response = input("Start race tracking now? (y/n): ").strip().lower()
-        if response == 'y':
+        if response == "y":
             import race_predictor
+
             race_predictor.main()
     except KeyboardInterrupt:
         print("\n\nGoodbye!")

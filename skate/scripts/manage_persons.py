@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Simple CLI to manage person profiles in skate/data/people."""
+
 import argparse
 import os
 import sys
 
 # Ensure imports work when running script directly
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from models.person import Person
 
 
@@ -25,7 +26,7 @@ def create_person(name, slug=None):
 
 
 def delete_person(slug):
-    directory = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'data', 'people'))
+    directory = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data", "people"))
     path = os.path.join(directory, f"{slug}.json")
     if os.path.exists(path):
         os.remove(path)
@@ -36,27 +37,27 @@ def delete_person(slug):
 
 def main():
     parser = argparse.ArgumentParser()
-    sub = parser.add_subparsers(dest='cmd')
+    sub = parser.add_subparsers(dest="cmd")
 
-    sub.add_parser('list')
-    create = sub.add_parser('create')
-    create.add_argument('name')
-    create.add_argument('--slug')
+    sub.add_parser("list")
+    create = sub.add_parser("create")
+    create.add_argument("name")
+    create.add_argument("--slug")
 
-    delete = sub.add_parser('delete')
-    delete.add_argument('slug')
+    delete = sub.add_parser("delete")
+    delete.add_argument("slug")
 
     args = parser.parse_args()
 
-    if args.cmd == 'list':
+    if args.cmd == "list":
         list_people()
-    elif args.cmd == 'create':
+    elif args.cmd == "create":
         create_person(args.name, args.slug)
-    elif args.cmd == 'delete':
+    elif args.cmd == "delete":
         delete_person(args.slug)
     else:
         parser.print_help()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -44,9 +44,7 @@ def _stub_setup_dependencies(monkeypatch, cli, people, loaded):
     monkeypatch.setattr(cli, "print_header", lambda: None)
     monkeypatch.setattr(cli, "_select_competition", lambda name: None)
     monkeypatch.setattr(RacePreset, "list_available_presets", staticmethod(lambda: ["1500m"]))
-    preset = RacePreset(
-        name="1500m", total_distance=1500, lap_distance=400, laps=[LapInfo(1, 300)]
-    )
+    preset = RacePreset(name="1500m", total_distance=1500, lap_distance=400, laps=[LapInfo(1, 300)])
     # Unknown names return None, as the real loader does for a missing preset file.
     monkeypatch.setattr(
         RacePreset, "load_preset", staticmethod(lambda name: preset if name == "1500m" else None)
