@@ -101,11 +101,8 @@ class RaceCLI(BaseRaceUI):
             skaters.append(Skater(name=chosen.name))
         
         # Create numeric ID mapping for fast input
-        self.skater_map = {
-            '1': skater1_name,
-            '2': skater2_name
-        }
-        
+        self.skater_map = {str(i): s.name for i, s in enumerate(skaters, 1)}
+
         return Race(preset=preset, skaters=skaters)
     
     def _select_competition(self, race_distance: str):
