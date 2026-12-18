@@ -55,7 +55,10 @@ skate/
 │   ├── manage_persons.py   # CRUD for skater database
 │   └── populate_people_from_competition.py
 └── tests/
-    └── test_race_predictor.py  # Unit tests
+    ├── test_race_predictor.py  # Unit tests
+    ├── test_cli_setup.py       # Interactive race setup
+    ├── test_parse_pdf.py       # PDF parsing against fixtures/results_1500m.pdf
+    └── fixtures/
 ```
 
 ### State
@@ -73,6 +76,9 @@ Complete and functional. All core features work. Skater profiles include histori
 ```bash
 python -m pytest skate/tests/
 ```
+
+CI (`.github/workflows/tests.yml`) runs each project's tests on PRs and on
+push to `main`; add a project by adding an entry to its matrix.
 
 ---
 
