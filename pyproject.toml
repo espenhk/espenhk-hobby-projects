@@ -23,7 +23,6 @@ target-version = "py311"
 select = ["E", "F", "I", "UP", "B"]  # pycodestyle, pyflakes, isort, pyupgrade, bugbear
 ignore = [
     "E501",  # line-too-long: repo has no formatter yet; not worth a wholesale reformat
-    "F821",  # undefined-name: pre-existing bug in skate/ui/cli.py, out of scope here
     "B017",  # assert-raises-exception: existing tests assert bare Exception on purpose
 ]
 
