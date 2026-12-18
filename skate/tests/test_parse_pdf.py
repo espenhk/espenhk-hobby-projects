@@ -50,10 +50,18 @@ def test_parse_date_from_header():
 
 def test_build_results_derives_laps_from_splits_and_positions_from_times():
     rows = [
-        {"name": "Slow", "final_time_str": "2:00.0", "lap_values": [],
-         "split_values": [25.0, 55.0, 86.0, 120.0]},
-        {"name": "Fast", "final_time_str": "1:58.5", "lap_values": [],
-         "split_values": [24.0, 54.0, 85.0, 118.5]},
+        {
+            "name": "Slow",
+            "final_time_str": "2:00.0",
+            "lap_values": [],
+            "split_values": [25.0, 55.0, 86.0, 120.0],
+        },
+        {
+            "name": "Fast",
+            "final_time_str": "1:58.5",
+            "lap_values": [],
+            "split_values": [24.0, 54.0, 85.0, 118.5],
+        },
         {"name": "Out", "final_time_str": "DQ", "lap_values": [], "split_values": []},
     ]
     results = {r["skater_name"]: r for r in build_results(rows, "Ev", None)["results"]}

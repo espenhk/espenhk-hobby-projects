@@ -17,10 +17,10 @@ def main():
     """Main application entry point."""
     try:
         cli = RaceCLI()
-        
+
         # Check for command-line arguments
         if len(sys.argv) > 1:
-            if sys.argv[1] in ['--leaderboard', '-l', 'leaderboard']:
+            if sys.argv[1] in ["--leaderboard", "-l", "leaderboard"]:
                 # Show leaderboard and exit
                 cli.clear_screen()
                 cli.print_header()
@@ -39,9 +39,9 @@ def main():
 
                     # Check for an explicit file in data/competitions (resolve relative
                     # to this script so commands work from workspace root)
-                    comp_dir = os.path.join(os.path.dirname(__file__), 'data', 'competitions')
+                    comp_dir = os.path.join(os.path.dirname(__file__), "data", "competitions")
                     possible_files = [arg]
-                    if not arg.lower().endswith('.json'):
+                    if not arg.lower().endswith(".json"):
                         possible_files.append(f"{arg}.json")
 
                     matched_comp = None
@@ -54,8 +54,12 @@ def main():
                     # Also allow matching by competition name (case-insensitive)
                     if not matched_comp:
                         for comp_info in Competition.list_competitions(comp_dir):
-                            if arg.lower() == comp_info['name'].lower() or arg.lower() == comp_info['filename'].lower() or arg.lower() == comp_info['filename'].lower().replace('.json',''):
-                                matched_comp = comp_info['filepath']
+                            if (
+                                arg.lower() == comp_info["name"].lower()
+                                or arg.lower() == comp_info["filename"].lower()
+                                or arg.lower() == comp_info["filename"].lower().replace(".json", "")
+                            ):
+                                matched_comp = comp_info["filepath"]
                                 break
 
                     # If we found a competition file, create CLI bound to it
@@ -73,13 +77,13 @@ def main():
 
                 cli.display_leaderboard(distance)
                 return
-            elif sys.argv[1] in ['--help', '-h', 'help']:
+            elif sys.argv[1] in ["--help", "-h", "help"]:
                 print("Usage:")
                 print("  python3 race_predictor.py              - Start race tracking")
                 print("  python3 race_predictor.py --leaderboard [distance] - Show leaderboard")
                 print("  python3 race_predictor.py --help       - Show this help")
                 return
-        
+
         cli.run()
     except KeyboardInterrupt:
         print("\n\nRace tracking interrupted. Goodbye!")

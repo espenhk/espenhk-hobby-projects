@@ -57,7 +57,7 @@ python -m pytest skate/tests/ -v
 
 ## Environment Setup
 
-All projects share a single virtual environment managed by [Poetry](https://python-poetry.org/). Python 3.12 is recommended.
+All projects share a single virtual environment managed by [Poetry](https://python-poetry.org/). Python 3.11 or newer is required (CI runs 3.11).
 
 ### Install Poetry
 

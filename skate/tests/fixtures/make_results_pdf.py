@@ -1,4 +1,5 @@
 """Regenerate results_1500m.pdf. Needs reportlab; not run in CI, the PDF is committed."""
+
 import os
 
 from reportlab.lib import colors
