@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /* ============================================================================
  * WHY ELITE DISCUS THROWERS RELEASE WITH A NEGATIVE ANGLE OF ATTACK
@@ -203,19 +203,29 @@ export function vacuumRange(beta, v0, y0) {
  * Presentation
  * ==========================================================================*/
 
-// Palette: categorical slots validated for colour-vision deficiency and for
-// contrast on a white surface. Colour follows the entity, everywhere.
+// Palette: CSS variables (see tailwind.css) so charts follow prefers-color-scheme.
+// Both schemes keep >= 4.5:1 for text on the card surface. Colour follows the
+// entity, everywhere; status colours are always paired with a label.
 const C = {
-  theta: "#2a78d6",   // blue    — disc attitude
-  beta: "#4a3aa7",    // violet  — velocity direction
-  alpha: "#1baf7a",   // aqua    — angle of attack
-  stall: "#d03b3b",   // red     — status: stalled (always paired with a label)
-  cl: "#2a78d6",
-  cd: "#eb6834",
-  ink: "#0b0b0b",
-  ink2: "#52514e",
-  grid: "#e6e5e1",
-  vacuum: "#9a9891",
+  theta: "var(--c-theta)",   // blue    — disc attitude
+  beta: "var(--c-beta)",     // violet  — velocity direction
+  alpha: "var(--c-alpha)",   // green   — angle of attack
+  stall: "var(--c-stall)",   // red     — status: stalled
+  cl: "var(--c-theta)",
+  cd: "var(--c-cd)",
+  ink: "var(--c-ink)",
+  ink2: "var(--c-ink2)",
+  grid: "var(--c-grid)",
+  vacuum: "var(--c-vacuum)",
+  plot: "var(--c-plot)",     // plot-area background
+  axis: "var(--c-axis)",
+  path: "var(--c-path)",
+  cursor: "var(--c-cursor)",
+  tipBg: "var(--c-tip-bg)",
+  tipBorder: "var(--c-tip-border)",
+  pos: "var(--c-pos)",
+  halo: "var(--c-halo)",
+  phi: "var(--c-phi)",
 };
 
 const PRESETS = [
@@ -247,7 +257,24 @@ function makeScale(d0, d1, r0, r1) {
   return (v) => r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
 }
 
-function AxisLabel({ x, y, children, anchor = "middle", size = 11, fill = C.ink2, weight = 400 }) {
+/* Charts are drawn at the container's pixel width (1 viewBox unit = 1 px), so
+ * axis text stays a real 12 px on a phone instead of shrinking with the SVG. */
+function ChartBox({ height, children }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    setW(Math.round(el.clientWidth));
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const W = Math.max(240, w || 470);
+  return <div ref={ref} className="w-full">{children(W, height(W))}</div>;
+}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function AxisLabel({ x, y, children, anchor = "middle", size = 12, fill = C.ink2, weight = 400 }) {
   return (
     <text x={x} y={y} textAnchor={anchor} fontSize={size} fill={fill} fontWeight={weight}>
       {children}
@@ -257,7 +284,7 @@ function AxisLabel({ x, y, children, anchor = "middle", size = 11, fill = C.ink2
 
 function LegendRow({ items }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
       {items.map((it) => (
         <span key={it.label} className="inline-flex items-center gap-2">
           <svg width="20" height="8" aria-hidden="true">
@@ -273,11 +300,11 @@ function LegendRow({ items }) {
 
 function Card({ title, subtitle, children, right }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-start justify-between gap-4">
+    <section className="min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-sm">
+      <div className="mb-3 flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-slate-900">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{subtitle}</p>}
+          <h2 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{subtitle}</p>}
         </div>
         {right}
       </div>
@@ -290,25 +317,32 @@ function Slider({ label, unit, value, min, max, step, onChange, color, hint, dec
   return (
     <label className="block">
       <div className="flex items-baseline justify-between">
-        <span className="text-xs font-medium text-slate-700">{label}</span>
-        <span className="font-mono text-xs tabular-nums text-slate-900" style={{ color }}>
+        <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{label}</span>
+        <span className="font-mono text-xs tabular-nums text-slate-900 dark:text-slate-100" style={{ color }}>
           {signed && value > 0 ? "+" : ""}{fmt(value, decimals)} {unit}
         </span>
       </div>
       <input
         type="range"
-        className="mt-1 w-full accent-slate-700"
+        className="mt-1 w-full accent-slate-700 dark:accent-slate-300"
         min={min} max={max} step={step} value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
       />
-      {hint && <span className="text-xs text-slate-400">{hint}</span>}
+      {hint && <span className="text-xs text-slate-600 dark:text-slate-300">{hint}</span>}
     </label>
   );
 }
 
 /* ---- 1. Trajectory with oriented disc glyphs ----------------------------- */
-function TrajectoryChart({ run, vacRange, beta, v0, y0, hoverT, setHoverT }) {
-  const W = 940, H = 340, ML = 44, MR = 26, MT = 18, MB = 34;
+function TrajectoryChart(props) {
+  return (
+    <ChartBox height={(W) => clamp(W * 0.36, 260, 340)}>
+      {(W, H) => <TrajectoryPlot W={W} H={H} {...props} />}
+    </ChartBox>
+  );
+}
+function TrajectoryPlot({ W, H, run, vacRange, beta, v0, y0, hoverT, setHoverT }) {
+  const ML = 44, MR = 20, MT = 18, MB = 34;
   const pw = W - ML - MR, ph = H - MT - MB;
 
   // The disc-angle drawing is only truthful if the axes are ISOTROPIC.
@@ -388,7 +422,9 @@ function TrajectoryChart({ run, vacRange, beta, v0, y0, hoverT, setHoverT }) {
   for (let x = 0; x <= xMaxAdj; x += tickStep) xTicks.push(x);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ touchAction: "none" }}
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" style={{ touchAction: "pan-y" }}
+      role="img"
+      aria-label={`Trajectory of the throw: range ${fmt(run.range)} m, apex ${fmt(run.apex)} m, flight time ${fmt(run.flightTime, 2)} s, against a vacuum range of ${fmt(vacRange)} m. Disc attitude and airspeed direction are drawn every 0.4 s.`}
       onMouseLeave={() => setHoverT(null)}
       onMouseMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
@@ -400,7 +436,7 @@ function TrajectoryChart({ run, vacRange, beta, v0, y0, hoverT, setHoverT }) {
         for (const s of run.samples) { const d = Math.abs(s.x - xm); if (d < bd) { bd = d; best = s; } }
         setHoverT(best.t);
       }}>
-      <rect x={ML} y={MT} width={pw} height={ph} fill="#fdfdfc" />
+      <rect x={ML} y={MT} width={pw} height={ph} fill={C.plot} />
       {xTicks.map((x) => (
         <g key={x}>
           <line x1={sx(x)} y1={MT} x2={sx(x)} y2={MT + ph} stroke={C.grid} strokeWidth={1} />
@@ -413,16 +449,16 @@ function TrajectoryChart({ run, vacRange, beta, v0, y0, hoverT, setHoverT }) {
           <AxisLabel x={ML - 8} y={sy(y) + 4} anchor="end">{y}</AxisLabel>
         </g>
       ))}
-      <line x1={ML} y1={sy(0)} x2={ML + pw} y2={sy(0)} stroke="#c9c8c3" strokeWidth={1.5} />
+      <line x1={ML} y1={sy(0)} x2={ML + pw} y2={sy(0)} stroke={C.axis} strokeWidth={1.5} />
       <AxisLabel x={ML + pw / 2} y={H - 4}>horizontal distance (m)</AxisLabel>
-      <text x={14} y={MT + ph / 2} textAnchor="middle" fontSize={11} fill={C.ink2}
+      <text x={14} y={MT + ph / 2} textAnchor="middle" fontSize={12} fill={C.ink2}
         transform={`rotate(-90 14 ${MT + ph / 2})`}>height (m)</text>
 
       <path d={vacPath} fill="none" stroke={C.vacuum} strokeWidth={1.5} strokeDasharray="5 4" />
-      <text x={sx(vacRange) - 6} y={sy(0) - 8} textAnchor="end" fontSize={11} fill={C.vacuum}
-        stroke="#fdfdfc" strokeWidth={3} paintOrder="stroke">vacuum {fmt(vacRange)} m</text>
+      <text x={sx(vacRange) - 6} y={sy(0) - 8} textAnchor="end" fontSize={12} fill={C.vacuum}
+        stroke={C.plot} strokeWidth={3} paintOrder="stroke">vacuum {fmt(vacRange)} m</text>
 
-      <path d={path} fill="none" stroke="#334155" strokeWidth={2} />
+      <path d={path} fill="none" stroke={C.path} strokeWidth={2} />
 
       <clipPath id="plotClip">
         <rect x={ML} y={MT} width={pw} height={ph} />
@@ -439,17 +475,17 @@ function TrajectoryChart({ run, vacRange, beta, v0, y0, hoverT, setHoverT }) {
 
       {hov && (
         <g>
-          <line x1={sx(hov.x)} y1={MT} x2={sx(hov.x)} y2={MT + ph} stroke="#94a3b8" strokeWidth={1} strokeDasharray="3 3" />
+          <line x1={sx(hov.x)} y1={MT} x2={sx(hov.x)} y2={MT + ph} stroke={C.cursor} strokeWidth={1} strokeDasharray="3 3" />
           {wedge(hov, 30)}
           {arrow(hov, velLen * 1.5, { stroke: C.beta, strokeWidth: 2.4 })}
           {seg(hov, discHalf * 1.35, hov.theta, { stroke: C.theta, strokeWidth: 4.5, strokeLinecap: "round" })}
-          <circle cx={sx(hov.x)} cy={sy(hov.y)} r={3.5} fill="#fff" stroke="#334155" strokeWidth={2} />
+          <circle cx={sx(hov.x)} cy={sy(hov.y)} r={3.5} fill={C.halo} stroke={C.path} strokeWidth={2} />
           <g transform={`translate(${Math.min(sx(hov.x) + 10, ML + pw - 132)} ${MT + 8})`}>
-            <rect width={128} height={56} rx={4} fill="#ffffff" stroke="#cbd5e1" />
-            <text x={8} y={16} fontSize={10.5} fill={C.ink2}>t = {fmt(hov.t, 2)} s</text>
-            <text x={8} y={30} fontSize={10.5} fill={C.theta}>θ = {fmt(hov.theta)}°</text>
-            <text x={8} y={42} fontSize={10.5} fill={C.beta}>β = {fmt(hov.beta)}°</text>
-            <text x={8} y={54} fontSize={10.5} fill={hov.alpha > STALL_DEG ? C.stall : C.alpha} fontWeight={600}>
+            <rect width={128} height={74} rx={4} fill={C.tipBg} stroke={C.tipBorder} />
+            <text x={8} y={17} fontSize={12} fill={C.ink2}>t = {fmt(hov.t, 2)} s</text>
+            <text x={8} y={33} fontSize={12} fill={C.theta}>θ = {fmt(hov.theta)}°</text>
+            <text x={8} y={49} fontSize={12} fill={C.beta}>β = {fmt(hov.beta)}°</text>
+            <text x={8} y={65} fontSize={12} fill={hov.alpha > STALL_DEG ? C.stall : C.alpha} fontWeight={600}>
               α = {fmt(hov.alpha)}°{hov.alpha > STALL_DEG ? " (stalled)" : ""}
             </text>
           </g>
@@ -460,8 +496,15 @@ function TrajectoryChart({ run, vacRange, beta, v0, y0, hoverT, setHoverT }) {
 }
 
 /* ---- 2. The sweep: theta, beta and alpha against time -------------------- */
-function AngleChart({ run, hoverT, setHoverT }) {
-  const W = 470, H = 300, ML = 38, MR = 46, MT = 16, MB = 32;
+function AngleChart(props) {
+  return (
+    <ChartBox height={(W) => clamp(W * 0.64, 240, 300)}>
+      {(W, H) => <AnglePlot W={W} H={H} {...props} />}
+    </ChartBox>
+  );
+}
+function AnglePlot({ W, H, run, hoverT, setHoverT }) {
+  const ML = 38, MR = 28, MT = 16, MB = 32;
   const pw = W - ML - MR, ph = H - MT - MB;
   const T = run.flightTime;
 
@@ -487,14 +530,16 @@ function AngleChart({ run, hoverT, setHoverT }) {
   for (let a = Math.ceil(aMin / 15) * 15; a <= aMax; a += 15) ticks.push(a);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ touchAction: "none" }}
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" style={{ touchAction: "pan-y" }}
+      role="img"
+      aria-label={`Disc attitude θ, flight-path angle β and angle of attack α against time over ${fmt(T, 2)} s. α runs from ${fmt(run.alphaRelease)}° to ${fmt(run.alphaLanding)}°${run.stallTime === null ? " and never passes the 30° stall line" : `, passing the 30° stall line at ${fmt(run.stallTime, 2)} s`}.`}
       onMouseLeave={() => setHoverT(null)}
       onMouseMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         const u = (((e.clientX - r.left) / r.width) * W - ML) / pw;
         setHoverT(u < 0 || u > 1 ? null : u * T);
       }}>
-      <rect x={ML} y={MT} width={pw} height={ph} fill="#fdfdfc" />
+      <rect x={ML} y={MT} width={pw} height={ph} fill={C.plot} />
       <rect x={ML} y={MT} width={pw} height={Math.max(0, sy(STALL_DEG) - MT)} fill={C.stall} opacity={0.06} />
       {ticks.map((a) => (
         <g key={a}>
@@ -502,9 +547,9 @@ function AngleChart({ run, hoverT, setHoverT }) {
           <AxisLabel x={ML - 6} y={sy(a) + 4} anchor="end">{a}</AxisLabel>
         </g>
       ))}
-      <line x1={ML} y1={sy(0)} x2={ML + pw} y2={sy(0)} stroke="#c9c8c3" strokeWidth={1.5} />
+      <line x1={ML} y1={sy(0)} x2={ML + pw} y2={sy(0)} stroke={C.axis} strokeWidth={1.5} />
       <line x1={ML} y1={sy(STALL_DEG)} x2={ML + pw} y2={sy(STALL_DEG)} stroke={C.stall} strokeWidth={1.5} strokeDasharray="5 4" />
-      <AxisLabel x={ML + 6} y={MT + 13} anchor="start" fill={C.stall} size={10} weight={600}>stall band — α &gt; 30°</AxisLabel>
+      <AxisLabel x={ML + 6} y={MT + 13} anchor="start" fill={C.stall} size={12} weight={600}>stall band, α &gt; 30°</AxisLabel>
       {[0, 1, 2, 3, 4, 5, 6].filter((t) => t <= T).map((t) => (
         <g key={t}>
           <line x1={sx(t)} y1={MT} x2={sx(t)} y2={MT + ph} stroke={C.grid} strokeWidth={1} />
@@ -525,7 +570,7 @@ function AngleChart({ run, hoverT, setHoverT }) {
       {(() => {
         const last = run.samples[run.samples.length - 1];
         return (
-          <g fontSize={11} fontWeight={600}>
+          <g fontSize={12} fontWeight={600}>
             <text x={ML + pw + 4} y={sy(last.theta) + 4} fill={C.theta}>θ</text>
             <text x={ML + pw + 4} y={sy(last.beta) + 4} fill={C.beta}>β</text>
             <text x={ML + pw + 4} y={sy(last.alpha) + 4} fill={last.alpha > STALL_DEG ? C.stall : C.alpha}>α</text>
@@ -535,10 +580,10 @@ function AngleChart({ run, hoverT, setHoverT }) {
 
       {hov && (
         <g>
-          <line x1={sx(hov.t)} y1={MT} x2={sx(hov.t)} y2={MT + ph} stroke="#94a3b8" strokeWidth={1} strokeDasharray="3 3" />
-          <circle cx={sx(hov.t)} cy={sy(hov.theta)} r={3.5} fill={C.theta} stroke="#fff" strokeWidth={2} />
-          <circle cx={sx(hov.t)} cy={sy(hov.beta)} r={3.5} fill={C.beta} stroke="#fff" strokeWidth={2} />
-          <circle cx={sx(hov.t)} cy={sy(hov.alpha)} r={3.5} fill={hov.alpha > STALL_DEG ? C.stall : C.alpha} stroke="#fff" strokeWidth={2} />
+          <line x1={sx(hov.t)} y1={MT} x2={sx(hov.t)} y2={MT + ph} stroke={C.cursor} strokeWidth={1} strokeDasharray="3 3" />
+          <circle cx={sx(hov.t)} cy={sy(hov.theta)} r={3.5} fill={C.theta} stroke={C.halo} strokeWidth={2} />
+          <circle cx={sx(hov.t)} cy={sy(hov.beta)} r={3.5} fill={C.beta} stroke={C.halo} strokeWidth={2} />
+          <circle cx={sx(hov.t)} cy={sy(hov.alpha)} r={3.5} fill={hov.alpha > STALL_DEG ? C.stall : C.alpha} stroke={C.halo} strokeWidth={2} />
         </g>
       )}
     </svg>
@@ -546,8 +591,15 @@ function AngleChart({ run, hoverT, setHoverT }) {
 }
 
 /* ---- 3. Range against release alpha (theta swept at fixed beta) ---------- */
-function AlphaSweepChart({ sweep, currentAlpha, currentRange }) {
-  const W = 470, H = 300, ML = 44, MR = 16, MT = 16, MB = 34;
+function AlphaSweepChart(props) {
+  return (
+    <ChartBox height={(W) => clamp(W * 0.64, 250, 300)}>
+      {(W, H) => <AlphaSweepPlot W={W} H={H} {...props} />}
+    </ChartBox>
+  );
+}
+function AlphaSweepPlot({ W, H, sweep, currentAlpha, currentRange }) {
+  const ML = 44, MR = 16, MT = 16, MB = 34;
   const pw = W - ML - MR, ph = H - MT - MB;
   const xs = sweep.map((d) => d.alpha), ys = sweep.map((d) => d.range);
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
@@ -564,8 +616,9 @@ function AlphaSweepChart({ sweep, currentAlpha, currentRange }) {
   for (let r = Math.ceil(y0 / ystep) * ystep; r <= y1; r += ystep) yt.push(r);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
-      <rect x={ML} y={MT} width={pw} height={ph} fill="#fdfdfc" />
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="img"
+      aria-label={`Range against release angle of attack: the longest throw, ${fmt(best.range)} m, is at α of about ${fmt(best.alpha, 0)}°; your release at α ${fmt(currentAlpha)}° reaches ${fmt(currentRange)} m.`}>
+      <rect x={ML} y={MT} width={pw} height={ph} fill={C.plot} />
       {xt.map((a) => (
         <g key={a}>
           <line x1={sx(a)} y1={MT} x2={sx(a)} y2={MT + ph} stroke={C.grid} strokeWidth={1} />
@@ -580,26 +633,26 @@ function AlphaSweepChart({ sweep, currentAlpha, currentRange }) {
       ))}
       {x0 < 0 && x1 > 0 && (
         <g>
-          <line x1={sx(0)} y1={MT} x2={sx(0)} y2={MT + ph} stroke="#c9c8c3" strokeWidth={1.5} />
-          <AxisLabel x={sx(0) + 5} y={MT + 12} anchor="start" size={10}>α = 0</AxisLabel>
+          <line x1={sx(0)} y1={MT} x2={sx(0)} y2={MT + ph} stroke={C.axis} strokeWidth={1.5} />
+          <AxisLabel x={sx(0) + 5} y={MT + 12} anchor="start" size={12}>α = 0</AxisLabel>
         </g>
       )}
       <AxisLabel x={ML + pw / 2} y={H - 3}>release angle of attack α = θ − β (deg)</AxisLabel>
-      <text x={13} y={MT + ph / 2} textAnchor="middle" fontSize={11} fill={C.ink2}
+      <text x={13} y={MT + ph / 2} textAnchor="middle" fontSize={12} fill={C.ink2}
         transform={`rotate(-90 13 ${MT + ph / 2})`}>range (m)</text>
 
       <path d={path} fill="none" stroke={C.alpha} strokeWidth={2.4} />
-      <circle cx={sx(best.alpha)} cy={sy(best.range)} r={5} fill={C.alpha} stroke="#fff" strokeWidth={2} />
-      <text x={sx(best.alpha)} y={sy(best.range) - 12} textAnchor="middle" fontSize={11} fontWeight={600} fill={C.ink}>
+      <circle cx={sx(best.alpha)} cy={sy(best.range)} r={5} fill={C.alpha} stroke={C.halo} strokeWidth={2} />
+      <text x={sx(best.alpha)} y={sy(best.range) - 12} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink}>
         best α ≈ {fmt(best.alpha, 0)}°
       </text>
-      <text x={sx(best.alpha)} y={sy(best.range) - 25} textAnchor="middle" fontSize={10.5} fill={C.ink2}>
+      <text x={sx(best.alpha)} y={sy(best.range) - 25} textAnchor="middle" fontSize={12} fill={C.ink2}>
         {fmt(best.range)} m
       </text>
       {currentAlpha >= x0 && currentAlpha <= x1 && (
         <g>
-          <circle cx={sx(currentAlpha)} cy={sy(currentRange)} r={4.5} fill="#fff" stroke="#334155" strokeWidth={2} />
-          <text x={sx(currentAlpha)} y={sy(currentRange) + 20} textAnchor="middle" fontSize={10.5} fill={C.ink2}>your release</text>
+          <circle cx={sx(currentAlpha)} cy={sy(currentRange)} r={4.5} fill={C.halo} stroke={C.path} strokeWidth={2} />
+          <text x={sx(currentAlpha)} y={sy(currentRange) + 20} textAnchor="middle" fontSize={12} fill={C.ink2}>your release</text>
         </g>
       )}
     </svg>
@@ -607,8 +660,15 @@ function AlphaSweepChart({ sweep, currentAlpha, currentRange }) {
 }
 
 /* ---- 4. The coefficient curves ------------------------------------------ */
-function CoefficientChart({ alphaRelease, alphaMax }) {
-  const W = 470, H = 250, ML = 42, MR = 16, MT = 14, MB = 34;
+function CoefficientChart(props) {
+  return (
+    <ChartBox height={(W) => clamp(W * 0.53, 230, 250)}>
+      {(W, H) => <CoefficientPlot W={W} H={H} {...props} />}
+    </ChartBox>
+  );
+}
+function CoefficientPlot({ W, H, alphaRelease, alphaMax }) {
+  const ML = 42, MR = 16, MT = 14, MB = 34;
   const pw = W - ML - MR, ph = H - MT - MB;
   const sx = makeScale(-45, 75, ML, ML + pw);
   const sy = makeScale(-1.3, 1.35, MT + ph, MT);
@@ -617,8 +677,9 @@ function CoefficientChart({ alphaRelease, alphaMax }) {
   const p = (f) => pts.map((a, i) => `${i ? "L" : "M"}${sx(a).toFixed(1)} ${sy(f(a)).toFixed(1)}`).join(" ");
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full">
-      <rect x={ML} y={MT} width={pw} height={ph} fill="#fdfdfc" />
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block" role="img"
+      aria-label="Lift coefficient C_L and drag coefficient C_D against angle of attack from −45° to 75°. C_L is zero at 0°, rises linearly to about 1.2 at the 30° stall angle, then drops abruptly; C_D is lowest at 0° and keeps rising.">
+      <rect x={ML} y={MT} width={pw} height={ph} fill={C.plot} />
       <rect x={sx(STALL_DEG)} y={MT} width={ML + pw - sx(STALL_DEG)} height={ph} fill={C.stall} opacity={0.06} />
       {[-1, -0.5, 0, 0.5, 1].map((c) => (
         <g key={c}>
@@ -632,8 +693,8 @@ function CoefficientChart({ alphaRelease, alphaMax }) {
           <AxisLabel x={sx(a)} y={MT + ph + 15}>{a}</AxisLabel>
         </g>
       ))}
-      <line x1={ML} y1={sy(0)} x2={ML + pw} y2={sy(0)} stroke="#c9c8c3" strokeWidth={1.5} />
-      <line x1={sx(0)} y1={MT} x2={sx(0)} y2={MT + ph} stroke="#c9c8c3" strokeWidth={1.5} />
+      <line x1={ML} y1={sy(0)} x2={ML + pw} y2={sy(0)} stroke={C.axis} strokeWidth={1.5} />
+      <line x1={sx(0)} y1={MT} x2={sx(0)} y2={MT + ph} stroke={C.axis} strokeWidth={1.5} />
       <AxisLabel x={ML + pw / 2} y={H - 3}>angle of attack α (deg)</AxisLabel>
 
       {/* the band this throw actually visits, clamped to the plotted domain */}
@@ -642,8 +703,8 @@ function CoefficientChart({ alphaRelease, alphaMax }) {
         const hi = Math.min(ML + pw, sx(Math.max(alphaRelease, alphaMax)));
         return (
           <g>
-            <rect x={lo} y={MT} height={ph} width={Math.max(2, hi - lo)} fill="#334155" opacity={0.07} />
-            <AxisLabel x={lo + 4} y={MT + ph - 6} anchor="start" size={10} fill={C.ink2}>
+            <rect x={lo} y={MT} height={ph} width={Math.max(2, hi - lo)} fill={C.path} opacity={0.07} />
+            <AxisLabel x={lo + 4} y={MT + ph - 6} anchor="start" size={12} fill={C.ink2}>
               α band this throw visits
             </AxisLabel>
           </g>
@@ -652,10 +713,10 @@ function CoefficientChart({ alphaRelease, alphaMax }) {
 
       <path d={p(liftCoefficient)} fill="none" stroke={C.cl} strokeWidth={2.2} />
       <path d={p(dragCoefficient)} fill="none" stroke={C.cd} strokeWidth={2.2} />
-      <text x={sx(22)} y={sy(liftCoefficient(22)) - 8} fontSize={11} fontWeight={600} fill={C.cl}>C_L</text>
-      <text x={sx(52)} y={sy(dragCoefficient(52)) - 8} fontSize={11} fontWeight={600} fill={C.cd}>C_D</text>
-      <circle cx={sx(0)} cy={sy(0)} r={3.5} fill="#fff" stroke={C.cl} strokeWidth={2} />
-      <text x={sx(0) + 6} y={sy(0) - 8} fontSize={10} fill={C.ink2}>C_L(0) = 0</text>
+      <text x={sx(22)} y={sy(liftCoefficient(22)) - 8} fontSize={12} fontWeight={600} fill={C.cl}>C_L</text>
+      <text x={sx(52)} y={sy(dragCoefficient(52)) - 8} fontSize={12} fontWeight={600} fill={C.cd}>C_D</text>
+      <circle cx={sx(0)} cy={sy(0)} r={3.5} fill={C.halo} stroke={C.cl} strokeWidth={2} />
+      <text x={sx(0) + 6} y={sy(0) - 8} fontSize={12} fill={C.ink2}>C_L(0) = 0</text>
     </svg>
   );
 }
@@ -664,7 +725,7 @@ function CoefficientChart({ alphaRelease, alphaMax }) {
 function Verdict({ ok }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${
-      ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
+      ok ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" : "bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-100"}`}>
       {ok ? "✓ in band" : "! outside band"}
     </span>
   );
@@ -770,15 +831,21 @@ export default function DiscusAngleOfAttack() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 px-4 py-8 text-slate-900 dark:text-slate-100">
       <div className="mx-auto max-w-6xl space-y-5">
 
+        <nav aria-label="Back">
+          <a href="../" className="inline-flex min-h-[24px] items-center text-sm font-medium text-blue-700 underline-offset-2 hover:underline dark:text-blue-300">
+            ← All proofs of concept
+          </a>
+        </nav>
+
         <header className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Throwing aerodynamics</p>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-600 dark:text-slate-300">Throwing aerodynamics</p>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             Why elite discus throwers release with a negative angle of attack
           </h1>
-          <p className="max-w-3xl text-sm leading-relaxed text-slate-600">
+          <p className="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             A discus is nearly symmetric top to bottom, so at α = 0 it makes no lift, and at negative α
             it makes <em>downforce</em>. Releasing nose-down therefore looks like a mistake. It isn't —
             because α does not stay where you put it. Gyroscopic stiffness holds the disc's attitude θ
@@ -795,14 +862,14 @@ export default function DiscusAngleOfAttack() {
             ["β", "flight-path angle", "velocity vector above horizontal", C.beta],
             ["θ", "attitude angle", "plane of the disc above horizontal", C.theta],
             ["α", "angle of attack", "α = θ − β, in the 2-D vertical plane", C.alpha],
-            ["φ", "tilt / roll", "out of that plane — not simulated here", "#94a3b8"],
+            ["φ", "tilt / roll", "out of that plane — not simulated here", C.phi],
           ].map(([sym, name, def, col]) => (
-            <div key={sym} className="rounded-lg border border-slate-200 bg-white p-3">
+            <div key={sym} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
               <div className="flex items-baseline gap-2">
                 <span className="text-lg font-semibold" style={{ color: col }}>{sym}</span>
-                <span className="text-xs font-medium text-slate-700">{name}</span>
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{name}</span>
               </div>
-              <p className="mt-1 text-xs leading-snug text-slate-500">{def}</p>
+              <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-300">{def}</p>
             </div>
           ))}
         </div>
@@ -810,19 +877,20 @@ export default function DiscusAngleOfAttack() {
         {/* controls */}
         <Card title="Release parameters"
           subtitle="Presets set β, θ, v₀ and wind together. Everything downstream recomputes from the same simulate() call.">
-          <div className="mb-4 flex flex-wrap gap-2">
+          <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Presets">
             {PRESETS.map((p) => (
-              <button key={p.key} onClick={() => applyPreset(p)}
-                className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+              <button key={p.key} type="button" onClick={() => applyPreset(p)}
+                aria-pressed={activePreset?.key === p.key}
+                className={`min-h-[32px] rounded-md border px-3 py-1.5 text-xs font-medium transition ${
                   activePreset?.key === p.key
-                    ? "border-slate-800 bg-slate-800 text-white"
-                    : "border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50"}`}>
+                    ? "border-slate-800 dark:border-slate-100 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
+                    : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"}`}>
                 {p.name}
               </button>
             ))}
           </div>
           {activePreset && (
-            <p className="mb-4 rounded-md bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">
+            <p className="mb-4 rounded-md bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               {activePreset.note}
             </p>
           )}
@@ -841,12 +909,12 @@ export default function DiscusAngleOfAttack() {
             <Slider label="wind (+ tailwind / − headwind)" unit="m/s" value={wind} min={-15} max={15} step={0.5}
               onChange={setWind} decimals={1} signed hint="Horizontal component only. Negative = blowing back at the thrower." />
             <Slider label="release height" unit="m" value={y0} min={1.2} max={2.2} step={0.05} onChange={setY0} decimals={2} />
-            <label className="flex items-start gap-2 pt-1">
-              <input type="checkbox" className="mt-0.5 accent-slate-700" checked={lockAlpha}
+            <label className="flex items-start gap-3 pt-1">
+              <input type="checkbox" className="h-6 w-6 shrink-0 accent-slate-700 dark:accent-slate-300" checked={lockAlpha}
                 onChange={(e) => setLockAlpha(e.target.checked)} />
-              <span className="text-xs leading-snug text-slate-700">
+              <span className="text-xs leading-snug text-slate-700 dark:text-slate-200">
                 <span className="font-medium">Lock α instead of θ</span>
-                <span className="block text-slate-500">
+                <span className="block text-slate-600 dark:text-slate-300">
                   Physically wrong on purpose: it takes a control surface, not a spinning disc. Use it to see
                   what the frozen-θ sweep is actually buying.
                 </span>
@@ -856,34 +924,34 @@ export default function DiscusAngleOfAttack() {
 
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-lg border-2 p-3" style={{ borderColor: alphaTone }}>
-              <div className="text-xs font-medium text-slate-500">α at release = θ − β</div>
+              <div className="text-xs font-medium text-slate-600 dark:text-slate-300">α at release = θ − β</div>
               <div className="mt-0.5 text-3xl font-bold tabular-nums" style={{ color: alphaTone }}>
                 {alphaRel > 0 ? "+" : ""}{fmt(alphaRel)}°
               </div>
               <div className="mt-0.5 text-xs" style={{ color: alphaTone }}>{alphaWord}</div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <div className="text-xs font-medium text-slate-500">α at landing</div>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+              <div className="text-xs font-medium text-slate-600 dark:text-slate-300">α at landing</div>
               <div className="mt-0.5 text-3xl font-bold tabular-nums"
                 style={{ color: run.alphaLanding > STALL_DEG ? C.stall : C.alpha }}>
                 {fmt(run.alphaLanding, 0)}°
               </div>
-              <div className="mt-0.5 text-xs text-slate-500">
+              <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                 swept {fmt(run.alphaLanding - alphaRel, 0)}° during {fmt(run.flightTime, 2)} s of flight
               </div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <div className="text-xs font-medium text-slate-500">range with air</div>
-              <div className="mt-0.5 text-3xl font-bold tabular-nums text-slate-900">{fmt(run.range)} m</div>
-              <div className="mt-0.5 text-xs text-slate-500">apex {fmt(run.apex)} m · {fmt(run.flightTime, 2)} s</div>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+              <div className="text-xs font-medium text-slate-600 dark:text-slate-300">range with air</div>
+              <div className="mt-0.5 text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-100">{fmt(run.range)} m</div>
+              <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">apex {fmt(run.apex)} m · {fmt(run.flightTime, 2)} s</div>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <div className="text-xs font-medium text-slate-500">aerodynamic contribution</div>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
+              <div className="text-xs font-medium text-slate-600 dark:text-slate-300">aerodynamic contribution</div>
               <div className="mt-0.5 text-3xl font-bold tabular-nums"
-                style={{ color: aeroDelta >= 0 ? "#0ca30c" : C.stall }}>
+                style={{ color: aeroDelta >= 0 ? C.pos : C.stall }}>
                 {aeroDelta >= 0 ? "+" : "−"}{fmt(Math.abs(aeroDelta))} m
               </div>
-              <div className="mt-0.5 text-xs text-slate-500">vs vacuum {fmt(vac)} m at the same β, v₀, height</div>
+              <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">vs vacuum {fmt(vac)} m at the same β, v₀, height</div>
             </div>
           </div>
         </Card>
@@ -901,13 +969,14 @@ export default function DiscusAngleOfAttack() {
           <TrajectoryChart run={run} vacRange={vac} beta={beta} v0={v0} y0={y0}
             hoverT={hoverT} setHoverT={setHoverT} />
           <div className="mt-2 flex items-center gap-3">
-            <span className="text-xs text-slate-500">scrub</span>
-            <input type="range" className="w-full accent-slate-700" min={0} max={run.flightTime} step={0.01}
+            <label htmlFor="scrub" className="text-xs text-slate-600 dark:text-slate-300">scrub</label>
+            <input id="scrub" type="range" className="w-full accent-slate-700 dark:accent-slate-300" min={0} max={run.flightTime} step={0.01}
+              aria-label="Scrub through the flight time" aria-valuetext={hoverT == null ? "not scrubbing" : `${fmt(hoverT, 2)} seconds`}
               value={hoverT ?? 0} onChange={(e) => setHoverT(parseFloat(e.target.value))} />
-            <button className="whitespace-nowrap rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+            <button type="button" aria-label="Clear scrub position" className="min-h-[32px] whitespace-nowrap rounded border border-slate-300 dark:border-slate-600 px-3 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               onClick={() => setHoverT(null)}>clear</button>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500">
+          <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             {alphaRel < -0.5 ? (
               <>
                 At release the blue segment sits <em>below</em> the violet arrow: the disc is nose-down into its
@@ -937,7 +1006,7 @@ export default function DiscusAngleOfAttack() {
               { label: "α past stall", color: C.stall },
             ]} />}>
             <AngleChart run={run} hoverT={hoverT} setHoverT={setHoverT} />
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               {run.stallTime === null
                 ? "This throw never crosses the 30° stall line — α stays in the attached, lift-producing band for the whole flight."
                 : `α crosses the 30° stall line at t = ${fmt(run.stallTime, 2)} s, with ${fmt(run.flightTime - run.stallTime, 2)} s of flight left. Starting lower delays that crossing; that is what the negative release offset buys.`}
@@ -947,7 +1016,7 @@ export default function DiscusAngleOfAttack() {
           <Card title="Range against release α"
             subtitle={`θ swept 0–60° with β = ${fmt(beta, 0)}°, v₀ = ${fmt(v0, 1)} m/s and wind = ${fmt(wind, 1)} m/s held fixed. One full simulation per point.`}>
             <AlphaSweepChart sweep={sweep} currentAlpha={alphaRel} currentRange={run.range} />
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               The model is not told to prefer a negative release α — it finds one. At these settings the peak
               sits at α ≈ {fmt(sweep.reduce((a, b) => (b.range > a.range ? b : a), sweep[0]).alpha, 0)}°, and
               α = 0 is measurably down the slope from it. Change the wind and watch the peak move: into a
@@ -960,25 +1029,25 @@ export default function DiscusAngleOfAttack() {
           <Card title="The coefficients this model uses"
             subtitle="Approximating published wind-tunnel behaviour — not a published table. The shaded strip is the α band this particular throw visits.">
             <CoefficientChart alphaRelease={Math.min(alphaRel, run.maxAlpha)} alphaMax={Math.max(alphaRel, run.maxAlpha)} />
-            <button onClick={() => setShowTable((s) => !s)}
-              className="mt-2 rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50">
+            <button type="button" onClick={() => setShowTable((s) => !s)} aria-expanded={showTable}
+              className="mt-2 min-h-[32px] rounded border border-slate-300 dark:border-slate-600 px-3 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               {showTable ? "hide" : "show"} provenance table
             </button>
             {showTable && (
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-slate-500">
+                  <thead className="text-slate-600 dark:text-slate-300">
                     <tr><th className="py-1 pr-3 font-medium">Element</th><th className="py-1 pr-3 font-medium">Source</th><th className="py-1 font-medium">Comment</th></tr>
                   </thead>
                   <tbody className="align-top">
                     {COEFF_PROVENANCE.map(([el, src, note]) => (
-                      <tr key={el} className="border-t border-slate-100">
-                        <td className="py-1.5 pr-3 font-mono text-slate-800">{el}</td>
+                      <tr key={el} className="border-t border-slate-100 dark:border-slate-800">
+                        <td className="py-1.5 pr-3 font-mono text-slate-800 dark:text-slate-100">{el}</td>
                         <td className="py-1.5 pr-3">
                           <span className={`rounded px-1.5 py-0.5 font-medium ${
-                            src === "TUNED HERE" ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-700"}`}>{src}</span>
+                            src === "TUNED HERE" ? "bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-100" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"}`}>{src}</span>
                         </td>
-                        <td className="py-1.5 text-slate-600">{note}</td>
+                        <td className="py-1.5 text-slate-600 dark:text-slate-300">{note}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -991,20 +1060,20 @@ export default function DiscusAngleOfAttack() {
             subtitle="C_M is positive (nose-up) for positive α — modelled as a diagnostic, deliberately not fed into the 2-D translation.">
             <div className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <div className="text-xs font-medium text-slate-500">peak nose-up moment</div>
-                  <div className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">
+                <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3">
+                  <div className="text-xs font-medium text-slate-600 dark:text-slate-300">peak nose-up moment</div>
+                  <div className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">
                     {fmt(Math.max(...run.samples.map((s) => s.moment)), 2)} N·m
                   </div>
                 </div>
-                <div className="rounded-lg border border-slate-200 p-3">
-                  <div className="text-xs font-medium text-slate-500">precession accumulated</div>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3">
+                  <div className="text-xs font-medium text-slate-600 dark:text-slate-300">precession accumulated</div>
                   <div className="mt-0.5 text-2xl font-bold tabular-nums" style={{ color: C.stall }}>
                     {fmt(run.precessionDeg, 0)}°
                   </div>
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-slate-600">
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                 On a non-spinning plate that nose-up moment would pitch the disc, and a positive α would grow
                 until it stalled — which is the textbook reason a positive α is unstable. A discus spins at
                 about {SPIN_HZ} rev/s, so instead of pitching it <strong>precesses</strong>: the moment turns
@@ -1013,7 +1082,7 @@ export default function DiscusAngleOfAttack() {
                 <strong>{fmt(run.precessionDeg, 0)}° of turning</strong>, and on a spinning disc it shows up
                 mainly as <strong>roll (φ)</strong>, not pitch.
               </p>
-              <p className="rounded-md bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              <p className="rounded-md bg-amber-50 dark:bg-amber-950 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-100">
                 That number is the size of this model's own error. {fmt(run.precessionDeg, 0)}° is not a
                 small correction to a frozen θ — it is comparable to the 54.4° release tilt in the published
                 3-D optimum. Read the sweep below apex as illustrative, not quantitative.
@@ -1025,9 +1094,24 @@ export default function DiscusAngleOfAttack() {
         {/* validation */}
         <Card title="Validation against published values"
           subtitle="Computed live from the same simulate() the charts use, at fixed reference parameters — independent of the sliders above. Bands are stated so you can see the misses, not just the hits.">
-          <div className="overflow-x-auto">
+          <div className="space-y-3 sm:hidden">
+            {rows.map((r) => (
+              <div key={r.what} className="rounded-lg border border-slate-200 dark:border-slate-700 p-3 text-xs">
+                <div className="font-medium text-slate-800 dark:text-slate-100">{r.what}</div>
+                <dl className="mt-2 space-y-1.5">
+                  <div><dt className="text-slate-600 dark:text-slate-300">This model</dt>
+                    <dd className="font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">{r.got}</dd></div>
+                  <div><dt className="text-slate-600 dark:text-slate-300">Reference</dt>
+                    <dd className="text-slate-800 dark:text-slate-100">{r.ref}</dd></div>
+                  <div><dt className="text-slate-600 dark:text-slate-300">Verdict</dt>
+                    <dd className="mt-0.5"><Verdict ok={r.ok} /></dd></div>
+                </dl>
+              </div>
+            ))}
+          </div>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-500">
+              <thead className="text-slate-600 dark:text-slate-300">
                 <tr>
                   <th className="py-1.5 pr-3 font-medium">Check</th>
                   <th className="py-1.5 pr-3 font-medium">This model</th>
@@ -1037,39 +1121,39 @@ export default function DiscusAngleOfAttack() {
               </thead>
               <tbody className="align-top">
                 {rows.map((r) => (
-                  <tr key={r.what} className="border-t border-slate-100">
-                    <td className="py-2 pr-3 text-slate-800">{r.what}</td>
-                    <td className="py-2 pr-3 font-mono font-semibold tabular-nums text-slate-900">{r.got}</td>
-                    <td className="py-2 pr-3 text-slate-600">{r.ref}</td>
+                  <tr key={r.what} className="border-t border-slate-100 dark:border-slate-800">
+                    <td className="py-2 pr-3 text-slate-800 dark:text-slate-100">{r.what}</td>
+                    <td className="py-2 pr-3 font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">{r.got}</td>
+                    <td className="py-2 pr-3 text-slate-600 dark:text-slate-300">{r.ref}</td>
                     <td className="py-2 pr-3"><Verdict ok={r.ok} /></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-500">
-            {rows.map((r) => (<li key={r.what}><span className="text-slate-700">{r.what}:</span> {r.note}</li>))}
+          <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            {rows.map((r) => (<li key={r.what}><span className="text-slate-700 dark:text-slate-200">{r.what}:</span> {r.note}</li>))}
           </ul>
         </Card>
 
         {/* caveats */}
         <Card title="What this model is not">
-          <div className="grid gap-4 text-xs leading-relaxed text-slate-600 md:grid-cols-2">
+          <div className="grid gap-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300 md:grid-cols-2">
             <div className="space-y-2">
               <p>
-                <strong className="text-slate-800">It is the 2-D idealisation.</strong> Everything happens in the
+                <strong className="text-slate-800 dark:text-slate-100">It is the 2-D idealisation.</strong> Everything happens in the
                 vertical plane of the throw. φ is defined in the UI but never simulated, and α = θ − β is only
                 the angle of attack when there is no roll.
               </p>
               <p>
-                <strong className="text-slate-800">θ is not really frozen.</strong> The nose-up pitching moment
+                <strong className="text-slate-800 dark:text-slate-100">θ is not really frozen.</strong> The nose-up pitching moment
                 precesses a spinning disc mainly <em>in roll</em>. The real optimum releases the disc inclined —
                 Hubbard &amp; Cheng put the 3-D optimum at β = 38.4°, θ = 30.7°, φ = 54.4°, v₀ = 25 m/s for
                 69.39 m — and the disc rolls progressively flat through the second half of the flight. Rolling
                 flat is how a real throw keeps its effective angle of attack moderate late on.
               </p>
               <p>
-                <strong className="text-slate-800">So the sweep is overstated after apex.</strong> This model
+                <strong className="text-slate-800 dark:text-slate-100">So the sweep is overstated after apex.</strong> This model
                 drives α past 60° on the descent because nothing relieves it. A real disc that has rolled
                 towards flat never sees anything like that. Treat the front half as roughly quantitative and the
                 back half as directional: the sign and the mechanism are right, the late magnitudes are not.
@@ -1077,7 +1161,7 @@ export default function DiscusAngleOfAttack() {
             </div>
             <div className="space-y-2">
               <p>
-                <strong className="text-slate-800">Published vs tuned.</strong> Published or definitional: mass,
+                <strong className="text-slate-800 dark:text-slate-100">Published vs tuned.</strong> Published or definitional: mass,
                 diameter, area, air density, the 3-D optimum and its release parameters, the 1.55 m flat-release
                 penalty, Frohlich's 8.2 m wind spread, the ~0.04/deg lift slope, the ~30° stall, the
                 +0.006–0.007/deg nose-up moment slope. Tuned here: the drag scale (3.0), the post-stall lift
@@ -1085,13 +1169,13 @@ export default function DiscusAngleOfAttack() {
                 each one.
               </p>
               <p>
-                <strong className="text-slate-800">Left out entirely.</strong> Reynolds-number and spin-rate
+                <strong className="text-slate-800 dark:text-slate-100">Left out entirely.</strong> Reynolds-number and spin-rate
                 dependence of the coefficients; any Magnus force; the disc's own weight distribution and
                 wobble; crosswind and the out-of-plane aerodynamics that go with it; vertical wind; the
                 landing-sector geometry. Ground is a flat plane at y = 0 and the throw starts from a point.
               </p>
               <p>
-                <strong className="text-slate-800">The lock-α toggle is not physics.</strong> Holding α constant
+                <strong className="text-slate-800 dark:text-slate-100">The lock-α toggle is not physics.</strong> Holding α constant
                 requires something actively trimming the disc in flight. It is in the UI only as a contrast: it
                 shows how much of the result comes from the sweep rather than from the release value.
               </p>
@@ -1099,8 +1183,8 @@ export default function DiscusAngleOfAttack() {
           </div>
         </Card>
 
-        <footer className="border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-500">
-          <p className="mb-1 font-medium text-slate-700">Sources</p>
+        <footer className="border-t border-slate-200 dark:border-slate-700 pt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="mb-1 font-medium text-slate-700 dark:text-slate-200">Sources</p>
           <ul className="space-y-0.5">
             <li>Hubbard, M. &amp; Cheng, K. B. — <em>Optimal discus trajectories</em>. Journal of Biomechanics, 2007.</li>
             <li>Seo, K., Shimoyama, K., Ohta, K., Ohgi, Y. &amp; Kimura, Y. — <em>Aerodynamic behavior of a discus</em>. Procedia Engineering, 2012.</li>
