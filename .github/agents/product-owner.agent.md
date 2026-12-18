@@ -20,7 +20,7 @@ This agent structures ambiguous or significant new functionality requests into i
 ## Required Information
 
 Collect the following from the user:
-1. Which data product is this for?
+1. Which project is this for?
 2. What type of change is this? (`feature`, `bug`, `refactor`)
 3. User story:
    - "as <role>, I would like to <do thing> such that I can <achieve result>"
@@ -37,12 +37,12 @@ Collect the following from the user:
 
 Produce a concise plan document containing:
 - Request summary
-- Data product and change type
+- Project and change type
 - User story (or bug summary)
 - Assumptions and open questions
 - Scope boundaries
 - Proposed implementation plan with sequencing
-- Delegation suggestions to specialist agents (Python, Terraform, Codestyle Critic, Documenter, Git)
+- Delegation suggestions to specialist agents (Python, Codestyle Critic, Documenter, Git)
 - Validation approach
 - Risks/dependencies
 

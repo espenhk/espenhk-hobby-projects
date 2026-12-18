@@ -14,7 +14,9 @@ named after the project:
 docs/
 ├── index.html              # landing page linking to each project below
 ├── discus-analysis/
-│   └── index.html          # published at .../discus-analysis/
+│   └── index.html          # published at .../discus-analysis/ (built, not hand-edited)
+├── football-scheduler/
+│   └── index.html          # redirect stub to espenhk.github.io/season-scheduler/
 └── <new-project>/
     └── index.html          # published at .../<new-project>/
 ```

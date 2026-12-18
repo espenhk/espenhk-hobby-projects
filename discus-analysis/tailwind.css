@@ -1,3 +1,101 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Chart palette and control colours. Dark values apply with the OS setting. */
+:root {
+  color-scheme: light dark;
+  --c-theta: #1f6fd0;
+  --c-beta: #4a3aa7;
+  --c-alpha: #0b7a55;
+  --c-stall: #c42f2f;
+  --c-cd: #b8450f;
+  --c-ink: #0b0b0b;
+  --c-ink2: #52514e;
+  --c-grid: #e6e5e1;
+  --c-vacuum: #6b6a64;
+  --c-plot: #fdfdfc;
+  --c-axis: #c9c8c3;
+  --c-path: #334155;
+  --c-cursor: #64748b;
+  --c-tip-bg: #ffffff;
+  --c-tip-border: #94a3b8;
+  --c-pos: #0a7a0a;
+  --c-halo: #ffffff;
+  --c-phi: #64748b;
+  --track: #cbd5e1;
+  --thumb: #334155;
+  --thumb-ring: #ffffff;
+  --focus: #1d4ed8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-theta: #6aa8f5;
+    --c-beta: #a99bf0;
+    --c-alpha: #3ddc9f;
+    --c-stall: #ff7b7b;
+    --c-cd: #ff9462;
+    --c-ink: #f1f5f9;
+    --c-ink2: #b4b3ad;
+    --c-grid: #1e293b;
+    --c-vacuum: #9a9891;
+    --c-plot: #0b1220;
+    --c-axis: #475569;
+    --c-path: #e2e8f0;
+    --c-cursor: #94a3b8;
+    --c-tip-bg: #1e293b;
+    --c-tip-border: #475569;
+    --c-pos: #4ade80;
+    --c-halo: #0f172a;
+    --c-phi: #94a3b8;
+    --track: #475569;
+    --thumb: #e2e8f0;
+    --thumb-ring: #0f172a;
+    --focus: #93c5fd;
+  }
+}
+
+/* Range sliders: 24 px thumbs, the minimum touch target. */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: var(--thumb);
+  border: 2px solid var(--thumb-ring);
+  box-shadow: 0 0 0 1px var(--thumb);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--thumb);
+  border: 2px solid var(--thumb-ring);
+  box-shadow: 0 0 0 1px var(--thumb);
+}
+
+/* Visible keyboard focus on every control. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
