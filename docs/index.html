@@ -47,6 +47,8 @@
   a.card:active { background: var(--border); }
   a.card .name { font-weight: 600; font-size: 1.05rem; }
   a.card .desc { color: var(--muted); font-size: 0.9rem; margin-top: 0.2rem; }
+  .ext { color: var(--accent); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   footer { margin-top: 2.5rem; color: var(--muted); font-size: 0.8rem; }
   footer a { color: var(--accent); }
 </style>
@@ -56,8 +58,8 @@
 <p class="sub">POC frontends published from this repo. Tap a project to open it.</p>
 <ul>
   <li>
-    <a class="card" href="https://espenhk.github.io/season-scheduler/">
-      <div class="name">Football scheduler</div>
+    <a class="card" href="https://espenhk.github.io/season-scheduler/" rel="noopener">
+      <div class="name">Football scheduler <span class="ext" aria-hidden="true">&#8599;</span><span class="sr">(opens another site)</span></div>
       <div class="desc">Eliteserien/Toppserien 2026 season schedule report</div>
     </a>
   </li>

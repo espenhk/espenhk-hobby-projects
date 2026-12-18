@@ -31,6 +31,18 @@ python skate/race_predictor.py
 
 ---
 
+### `discus-analysis` — Discus Angle of Attack
+
+An interactive physics model of a discus throw: why elite throwers release the discus with a negative angle of attack. The React source is built into a single self-contained page.
+
+**State:** Functional. Live at [espenhk.github.io/espenhk-hobby-projects/discus-analysis/](https://espenhk.github.io/espenhk-hobby-projects/discus-analysis/); see [`discus-analysis/README.md`](discus-analysis/README.md) for the model, sources and build.
+
+```bash
+cd discus-analysis && npm ci && npm run build   # writes docs/discus-analysis/index.html
+```
+
+---
+
 ### Football League Season Scheduler (moved)
 
 Now in its own repo: [espenhk/season-scheduler](https://github.com/espenhk/season-scheduler).
