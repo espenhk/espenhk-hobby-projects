@@ -213,7 +213,3 @@ __marimo__/
 !.claude/skills/
 
 docs/codestyle/
-
-# conversational-analytics: local "living dashboard" store, accumulates every
-# question asked locally — the shipped examples live in dashboards/*.html instead
-conversational-analytics/dashboards/dashboards.db
